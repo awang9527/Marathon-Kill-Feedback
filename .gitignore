@@ -1,0 +1,48 @@
+# Python & caches
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Build & release artifacts (generated locally into outputs/)
+outputs/
+
+# Vendored runtime dependencies & binary blobs
+work/vendor/
+work/bf/
+work/check/
+work/rebuilt/
+work/source/
+work/audition-hit-pitch/
+work/mdl/*.patch_0
+work/mdl/BUILD.json
+work/mdl/manifest.json
+
+# Experimental / scratch files in work/ root
+work/*.png
+work/*.jpg
+work/*.wav
+work/*.mp4
+work/*.whl
+work/*.npy
+work/*.lua
+work/*.json
+work/*.py
+!work/sim02.py
+!work/test_feedback.py
+!work/perf_feedback.py
+
+# Track only the active audition stems referenced by work/v2/build.py
+work/audition-stems/*
+!work/audition-stems/Pulse/
+work/audition-stems/Pulse/*
+!work/audition-stems/Pulse/03-Rail.wav
+!work/audition-stems/Resolve/
+work/audition-stems/Resolve/*
+!work/audition-stems/Resolve/K.wav
+!work/audition-stems/Resolve/L.wav
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

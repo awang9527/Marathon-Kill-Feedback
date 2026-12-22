@@ -1,0 +1,13 @@
+{
+  "Version": 1,
+  "Description": "连杀里程碑、战备来源、命中分色、模拟经验滚动、连杀结算、精英击杀动画均可单独开关。多杀一响一跳。需要 MDL3.6 和 HD2 Data Hub 0.7.5，前置最后部署。只启用一个版本，停用旧版和 BFV 主反馈。",
+  "IconPath": "icon.png",
+  "Options": [
+    {
+      "Name": "NULL TRACE | Marathon",
+      "Description": "击杀图标默认在经验值下方横向堆叠最近 10 次击杀，可关闭堆叠、改为准心居中或自由定位。闪光减弱可调 0%–100%。默认 3 秒内续杀累计，经验仅为视觉模拟。",
+      "Include": ["data"],
+      "Image": "icon.png"
+    }
+  ]
+}
