@@ -9,7 +9,7 @@
 - **清单模板**：`work/v2/manifest.json`
 - **测试与基准**：
   - `work/sim02.py`：Lua 5.1 仿真器、资源完整性与 1,558 杀随机混战校验
-  - `work/test_feedback.py`：全量单元测试（当前 70 项）
+  - `work/test_feedback.py`：全量单元测试（当前 96 项）
   - `work/perf_feedback.py`：60/120 FPS 性能基准与 v0.6.1 逐帧一致性校验
 - **API 文档**：`work/mdl/MDL3_AUDIO_API_zh.md`、`work/mdl/MDL3_GUI_API_zh.md`、`work/mdl/HD2Data_API_zh_en.md`
 
@@ -24,6 +24,7 @@
    - `fxSurface`（`layer = 80`）：最高频动态层，置顶防止向下级联重建，带静态经验停留期 dirty-skip
    - 新增文字绘制统一走 `measure()` 缓存；`on_disable()` 与 `hostGui` 切换必须销毁全部画布。
 5. **非破坏性工作区原则**：不要随意删除 `work/` 根目录下的历史实验素材；仅把核心源码、脚本与文档纳入 Git 追踪。
+6. **版本号递增红线**：默认仅递增最后一位小版本号/补丁号（如 `0.8.0 → 0.8.1`）；未经用户明确指示，严禁自行递增主版本号或次版本号（如 `0.8.x → 0.9.0`）。
 
 ## 3. 标准开发与验收流程
 
@@ -40,4 +41,4 @@
 4. `work/perf_feedback.py` 性能基准与一致性校验
 5. 生成对应的 `.sha256` 校验文件
 
-每次发版时同步更新 `work/v2/build.py` 的 `VERSION` 与根目录 `CHANGELOG.md`。
+每次发版默认仅递增补丁号（如 `0.8.0 → 0.8.1`），未经用户明确指示不得升大版本号或次版本号；同步更新 `work/v2/build.py` 的 `VERSION` 与根目录 `CHANGELOG.md`。

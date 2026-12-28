@@ -28,7 +28,7 @@ variant = sys.argv[1] if __name__=='__main__' and len(sys.argv)>1 else os.enviro
 assert variant in VARIANTS
 HAS_HEAVY = variant == 'Unified' or variant in HEAVY
 NORMAL_KEY = 'kill_rail' if variant == 'Unified' else 'kill'
-OPTION_COUNT = 33 if variant == 'Unified' else 29
+OPTION_COUNT = 34 if variant == 'Unified' else 30
 release = VERSION
 folder = Path(sys.argv[2]) if __name__=='__main__' and len(sys.argv)>2 else output
 with zipfile.ZipFile(folder / package_name(variant)) as package:
@@ -319,14 +319,14 @@ if __name__=='__main__':
     if variant in HEAVY:
         title += f' {HEAVY[variant]}'
     assert all(spec.mod == title and spec.mod_id == 'vectorlab.null_trace' for spec in sim.options.values())
-    assert len(sim.events)==10 and len(sim.options)==OPTION_COUNT and len(images)==19
+    assert len(sim.events)==11 and len(sim.options)==OPTION_COUNT and len(images)==19
     expected = {'hit','down','kill'}
     if HAS_HEAVY:
         expected.add('kill_heavy')
     if variant == 'Unified':
         expected.update(('kill_rail', 'kill_heavy_l'))
     assert set(clips)==expected and len(set(clips.values())) == len(expected)
-    print(variant, '39 resources, 19 pixel-exact images, audio:', sorted(clips), f'Lua 5.1 startup, {OPTION_COUNT} menu bindings OK')
+    print(variant, '39 resources, 19 pixel-exact images, audio:', sorted(clips), f'Lua 5.1 startup, {len(sim.events)} events, {OPTION_COUNT} menu bindings OK')
     reference = 'Marathon-Kill-Feedback-Mod-v0.5.3' if variant in MARATHON else f'NULL-TRACE-{variant}-v' + ('0.4.4' if variant == 'BF5-Crack' else '0.4.2')
     with zipfile.ZipFile(output / f'{reference}.zip') as previous:
         old = previous.read(prefix)
@@ -343,7 +343,7 @@ if __name__=='__main__':
     sim.step(.41); assert not sim.calls
     sim.emit('entity_damaged',local_attacker=True,enemy=True,damage=18,zones=sim.runtime.table(sim.runtime.table(destroyed=True)))
     sim.step();assert sim.calls[-1][-1][:3]==(250,215,66)
-    sim.down(1);sim.step();sim.down(1);sim.step(.22);assert sim.tones[-1]==('down',61) and sim.words().count('+10经验值')==1
+    sim.down(1);sim.step();sim.down(1);sim.step(.22);assert sim.tones[-1]==('down',61) and sim.words().count('+10分数')==1
     sim.step(.39);assert not sim.stamps()
     sim.hit();sim.kill(1);sim.kill(1);sim.step(); assert sim.tones[-1]==('down',61)
     assert not sim.stamps()
@@ -357,7 +357,7 @@ if __name__=='__main__':
         if index in [2,3]: assert marks[-1][:2]==('solid',120)
         if index in [4,5]: assert marks[-1][:2]==('hollow',60)
         if index==8: assert marks[-1][:2]==('solid',30)
-        if index==16: assert '+25经验值' in sim.words() and '+10经验值' in sim.words()
+        if index==16: assert '+25分数' in sim.words() and '+10分数' in sim.words()
     sim.step(.05); assert not sim.stamps()
     sim.step(5.3); assert not sim.calls
     print('Timing, pulse/fade, part destruction, repeated hits, duplicate kills, down to kill and timeouts OK')
@@ -366,14 +366,14 @@ if __name__=='__main__':
     for target in range(60): sim.kill(target)
     sim.step();sim.step(.09);assert sim.tones==[('kill',85)]
     for tick in range(24): sim.step(1/60)
-    assert sim.tones==[('kill',85)]*4 and '+1500经验值' in sim.words()
-    assert '60 连杀' in sim.words() and '累计 +1500经验值' in sim.words()
+    assert sim.tones==[('kill',85)]*4 and '+1500分数' in sim.words()
+    assert '60 连杀' in sim.words() and '累计 +1500分数' in sim.words()
     assert next(cmd[2]+cmd[4]/2 for cmd in sim.icon_images())==1280
     sim.emit('mission_ended');sim.kill(1);sim.step(.2);assert not sim.calls and len(sim.tones)==4
     sim.emit('mission_started');sim.kill(1);sim.step();assert not sim.stamps()
     sim.step(.09);assert sim.stamps()
     sim.online=False;sim.step();assert not sim.events and not sim.calls
-    sim.online=True;sim.step();assert len(sim.events)==10
+    sim.online=True;sim.step();assert len(sim.events)==11
     sim.change('hits',False);sim.change('down',False);sim.change('flashReduction',100);sim.change('confirmVolume',0)
     sim.tones.clear();sim.hit();sim.down(12);sim.step();assert not sim.calls and not sim.tones
     sim.kill(12);sim.step();assert sim.stamps()[-1][1]==55 and not sim.tones
@@ -396,7 +396,7 @@ if __name__=='__main__':
     sim.step(.05); sim.step(.2)
     assert sim.stamps()[0][1]==192 and sim.stamps()[1][1]==120
     print(sim.words())
-    assert set(['武斗虫 x3','消灭武斗虫 x3','追猎虫','消灭追猎虫','+75经验值','+25经验值']) <= set(sim.words())
+    assert set(['武斗虫 x3','消灭武斗虫 x3','追猎虫','消灭追猎虫','+75分数','+25分数']) <= set(sim.words())
     assert sim.tones.count(('kill',85))==1
     for tick in range(5): sim.step(.115)
     assert sim.tones.count(('kill',85))==4
@@ -445,7 +445,7 @@ if __name__=='__main__':
         sim.step(.001);assert sim.tones==[('kill',85)], (leaf,sim.tones)
         assert sim.stamps()[-1][0]=='hollow'+tier, (leaf,sim.stamps())
         sim.step(.08)
-        assert sim.stamps()[-1][0]=='solid'+tier and f'+{points}经验值' in sim.words()
+        assert sim.stamps()[-1][0]=='solid'+tier and f'+{points}分数' in sim.words()
         assert not any('连杀' in word for word in sim.words())
     sim.emit('mission_started')
     sim.tones.clear()
@@ -454,7 +454,7 @@ if __name__=='__main__':
         enemy(target,name=leaf);enemy(target,name=leaf)
     sim.step();assert not sim.stamps()
     assert not sim.tones
-    assert '6 连杀' in sim.words() and '累计 +1500经验值' in sim.words()
+    assert '6 连杀' in sim.words() and '累计 +1500分数' in sim.words()
     for index, (leaf,tier,points) in enumerate(reversed(examples)):
         if index:
             sim.step(.09);assert sim.stamps()[-1][1]<120
@@ -465,13 +465,13 @@ if __name__=='__main__':
         assert sim.stamps()[-1][:2]==('hollow'+tier,120), (leaf,sim.stamps())
     assert sim.tones==[('kill',85)]*6
     sim.step(2.175);sim.down(12);sim.step(.05)
-    assert '6 连杀' in sim.words() and '累计 +1500经验值' in sim.words()
+    assert '6 连杀' in sim.words() and '累计 +1500分数' in sim.words()
     enemy(12,name='charger');sim.step(.05);sim.step(.2)
-    assert '7 连杀' in sim.words() and '累计 +1600经验值' in sim.words()
+    assert '7 连杀' in sim.words() and '累计 +1600分数' in sim.words()
     sim.step(2.81);assert not any('连杀' in word for word in sim.words())
     sim.change('streakWindow',1);enemy(13,name='warrior_base');sim.step()
     enemy(14,name='strider');sim.step(.06)
-    assert not sim.stamps() and '累计 +275经验值' in sim.words()
+    assert not sim.stamps() and '累计 +275分数' in sim.words()
     sim.change('receipts',False);sim.step(.03);assert not any('连杀' in word for word in sim.words())
     assert sim.stamps()[-1][0]=='hollow'
     sim.step(.12);assert sim.stamps()[-1][0]=='hollowelite'
@@ -577,7 +577,7 @@ if __name__=='__main__':
 
     def check(count, score):
         words = sim.words()
-        assert f'{count} 连杀' in words and f'累计 +{score}经验值' in words, (count,score,words)
+        assert f'{count} 连杀' in words and f'累计 +{score}分数' in words, (count,score,words)
 
     def damage_charger(target, body, **fields):
         zones = table(table(name='abdomen', before=120, after=0, destroyed=True))
@@ -611,7 +611,7 @@ if __name__=='__main__':
         sim.emit('kill_attributed', victim_id=7, victim_name=body, local_killer=True, enemy=True)
         credit(1,1,50)
         sim.step();sim.step(.1)
-        assert sim.words().count('+100经验值') == 1 and sim.tones == [('hit',26),('kill',85)]
+        assert sim.words().count('+100分数') == 1 and sim.tones == [('hit',26),('kill',85)]
         assert not any('连杀' in word for word in sim.words())
     print('Charger abdomen down: hit only; delayed bleed-out, credit and three death callbacks count once OK')
 
@@ -634,7 +634,7 @@ if __name__=='__main__':
     damage_charger(7,'charger',health=0,downed=True)
     sim.emit('entity_killed',entity_id=7,local_killer=True,enemy=True,type='1A7FCDFF98C664B0')
     sim.step();sim.step(.1)
-    assert sim.tones == [('kill',85)] and '消灭强袭虫' in sim.words() and '+10经验值' not in sim.words()
+    assert sim.tones == [('kill',85)] and '消灭强袭虫' in sim.words() and '+10分数' not in sim.words()
     print('Charger part and true kill in same frame OK')
 
     start()

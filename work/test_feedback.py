@@ -14,6 +14,9 @@ EAGLE = 'stratagem/eagle_airstrike/payload_impact'
 ORBITAL = 'Orbital Precision Strike'
 GUARD_TYPE = 'B2A6FA1E4284C7E6'
 GUARD_ID = 'enemy/v1/terminids/warrior_tier_2_guard'
+FABRICATOR = 'F0B98FB953B13960'
+WARP_SHIP = 'BAF9DBD86B22270A'
+BOMB = 'stratagem/eagle_500kg_bomb/payload_impact'
 
 
 class FeedbackTests(unittest.TestCase):
@@ -45,7 +48,7 @@ class FeedbackTests(unittest.TestCase):
 
     def score(self):
         word = next(word for word in self.sim.words() if word.startswith('累计 +'))
-        return int(word[4:-3])
+        return int(word[4:-2])
 
     def sources(self):
         return [call[1] for call in self.sim.calls if call[0] == 'text' and call[-1][:3] == (96, 247, 216)]
@@ -62,6 +65,11 @@ class FeedbackTests(unittest.TestCase):
     def test_menu_title_and_fallback(self):
         sim = self.sim
         self.assertEqual(len(sim.options), OPTION_COUNT)
+        self.assertEqual(len(sim.events), 11)
+        self.assertIn('bughole_destroyed', sim.events)
+        structures = sim.options['null_trace_02.structures']
+        self.assertEqual((structures.label, structures.default), ('破坏巢穴与据点', True))
+        self.assertLessEqual(len(structures.mod), 40)
         self.assertTrue(all(key.startswith('null_trace_02.') for key in sim.options))
         self.assertEqual({spec.mod_id for spec in sim.options.values()}, {'vectorlab.null_trace'})
         if HAS_HEAVY:
@@ -159,7 +167,7 @@ class FeedbackTests(unittest.TestCase):
         sim = self.sim
         spec = sim.options['null_trace_02.iconPosition']
         self.assertEqual(spec.type, 'choice')
-        self.assertEqual(list(spec.choices.values()), ['准心居中', '经验值下方', '自由定位'])
+        self.assertEqual(list(spec.choices.values()), ['准心居中', '分数下方', '自由定位'])
         self.assertEqual(spec.default, 2)
         sim.change('confirmVolume', 71)
         sim.change('receiptHeight', 830)
@@ -662,7 +670,7 @@ class FeedbackTests(unittest.TestCase):
                 sim.step(.2)
                 self.assertIn('狂暴武斗虫', sim.words())
                 self.assertIn('消灭狂暴武斗虫', sim.words())
-                self.assertIn('+25经验值', sim.words())
+                self.assertIn('+25分数', sim.words())
                 self.assertEqual(sim.tones, [('kill', 85)])
 
     def test_guard_remembered_before_death(self):
@@ -706,7 +714,7 @@ class FeedbackTests(unittest.TestCase):
                     sim.step(.22)
                     self.assertIn('狂暴武斗虫', sim.words())
                     self.assertIn('消灭狂暴武斗虫', sim.words())
-                    self.assertIn('+25经验值', sim.words())
+                    self.assertIn('+25分数', sim.words())
                     self.assertEqual(self.sources(), ['机枪哨戒炮'])
                     self.assertFalse(any('未知' in word or '未识别' in word or '连杀' in word for word in sim.words()))
                     self.assertEqual(sim.tones, [('kill', 85)])
@@ -766,7 +774,7 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(self.score(), 75)
         self.assertEqual(sim.tones, [('kill', 85)] * 3)
         sim.step(2.5)
-        self.assertIn('3 KILL STREAK   /   +75 XP', sim.words())
+        self.assertIn('3 KILL STREAK   /   +75 PTS', sim.words())
 
     def test_badges_and_position(self):
         sim = self.sim
@@ -798,21 +806,21 @@ class FeedbackTests(unittest.TestCase):
         sim.step()
         sim.step(.09)
         amount = next(word for word in sim.words() if word.startswith('+'))
-        self.assertTrue(0 < int(amount[1:-3]) < 25)
+        self.assertTrue(0 < int(amount[1:-2]) < 25)
         self.kill(2)
         sim.step(.02)
         sim.step(.09)
         amount = next(word for word in sim.words() if word.startswith('+'))
-        self.assertTrue(25 <= int(amount[1:-3]) < 50)
+        self.assertTrue(25 <= int(amount[1:-2]) < 50)
         sim.step(.09)
-        self.assertIn('+50经验值', sim.words())
+        self.assertIn('+50分数', sim.words())
         for key, value, default in [('flashReduction', 100, 0), ('rollXp', False, True)]:
             self.reset()
             sim.change(key, value)
             self.kill(1, 'strider')
             sim.step()
             sim.step(.09)
-            self.assertIn('+250经验值', sim.words())
+            self.assertIn('+250分数', sim.words())
             sim.change(key, default)
 
     def test_score_roll_and_summary(self):
@@ -835,7 +843,7 @@ class FeedbackTests(unittest.TestCase):
         for tick in range(28):
             sim.step(.1)
         self.assertEqual(sim.tones, [('kill', 85)] * 6)
-        self.assertIn('6 KILL STREAK   /   +375 XP', sim.words())
+        self.assertIn('6 KILL STREAK   /   +375 PTS', sim.words())
         self.assertNotIn('6 连杀', sim.words())
         self.kill(9)
         sim.step()
@@ -862,7 +870,7 @@ class FeedbackTests(unittest.TestCase):
         sim.step(.26)
         self.assertNotIn('TRIPLE KILL', sim.words())
         sim.step(.08)
-        self.assertIn('3 KILL STREAK   /   +300 XP', sim.words())
+        self.assertIn('3 KILL STREAK   /   +300 PTS', sim.words())
         self.assertEqual(sim.tones, [('kill', 85)] * 3)
 
     def test_summary_lifetime_and_options(self):
@@ -874,7 +882,7 @@ class FeedbackTests(unittest.TestCase):
         sim.step()
         self.assertEqual(sim.words(), ['TRIPLE KILL'])
         sim.step(5.31)
-        self.assertEqual(sim.words(), ['3 KILL STREAK   /   +75 XP'])
+        self.assertEqual(sim.words(), ['3 KILL STREAK   /   +75 PTS'])
         sim.step(.5)
         self.assertFalse(sim.calls)
         self.credit(2)
@@ -956,6 +964,358 @@ class FeedbackTests(unittest.TestCase):
         self.reset()
         return me, ally
 
+    def pos(self, offset=0):
+        return self.table(x=offset, y=1, z=2)
+
+    def blast(self, local, offset=0, **fields):
+        fields.setdefault('name', BOMB)
+        self.sim.emit('explosion', position=self.pos(offset), local_player=local, **fields)
+
+    def assert_silent(self):
+        for delta in (.01, .15, .25):
+            self.sim.step(delta)
+            self.assertFalse(self.sim.calls or self.sim.tones or self.sim.sound_keys, self.sim.words())
+
+    def assert_destruction(self, name, points=150, sound='kill_heavy'):
+        sim = self.sim
+        sim.step()
+        sim.step(.1)
+        tier = 'elite' if points == 250 else 'heavy'
+        self.assertEqual(sim.stamps()[-1][0], 'hollow' + tier)
+        sim.step(.25)
+        self.assertIn('摧毁' + name, sim.words())
+        self.assertIn(f'+{points}分数', sim.words())
+        self.assertEqual(sim.sound_keys, [sound if HAS_HEAVY else NORMAL_KEY])
+        self.assertFalse(any('连杀' in word or '消灭' in word for word in sim.words()))
+
+    def test_structure_fabricator_hashes_and_aliases(self):
+        for key in (FABRICATOR, '4FB8EB356AC8553E', '22CC0ED4CEB9CB68', '5158E582FBEB26BD', 'A1A7B76B29088843'):
+            with self.subTest(key=key):
+                self.reset()
+                self.sim.emit('entity_killed', entity_id=1, kind='structure', type=key, local_killer=True)
+                self.assert_destruction('构筑者')
+        for alias in ('Fabricator', 'Automaton Fabricator', 'bot_fabricator', 'spawner_factory_conscript_new'):
+            with self.subTest(alias=alias):
+                self.reset()
+                self.sim.emit('kill_attributed', victim_id=1, victim_name='enemy/v1/bots/' + alias, local_killer=True)
+                self.assert_destruction('构筑者')
+
+    @unittest.skipUnless(variant == 'Unified', 'requires selectable heavy cues')
+    def test_structure_heavy_sound_choice_and_source(self):
+        self.sim.change('heavySound', 2)
+        self.sim.emit('entity_died', entity_id=1, type=FABRICATOR, killer_semantic_id=BOMB, local_killer=True)
+        self.assert_destruction('构筑者', sound='kill_heavy_l')
+        self.assertEqual(self.sources(), ['飞鹰500公斤'])
+
+    def test_structure_bulk_fabricator(self):
+        for key in ('0x4232ee48e2cfd24e', 'colony_spawner_base', 'bulk_fabricator', 'heavy_fabricator'):
+            with self.subTest(key=key):
+                self.reset()
+                self.sim.emit('kill_attributed', victim=self.table(id=23, type=key), local_killer=True)
+                self.assert_destruction('大型构筑者', 250)
+
+    def test_structure_hole_kinds(self):
+        standard = ('base', 'boomer', 'hiveguard', 'hunter', 'prowler', 'scavenger', 'scavenger_captive',
+                    'spitter', 'warrior', 'warrior_captive', 'warrior_ceiling', 'warrior_tutorial', 'new_kind')
+        cases = [(kind, '虫族巢穴', 150) for kind in standard]
+        cases.extend([('shrieker', '尖啸虫巢', 150), ('stalker', '追踪虫巢', 150), ('bile_titan', '泰坦虫巢', 250)])
+        for kind, name, points in cases:
+            with self.subTest(kind=kind):
+                self.reset()
+                self.blast(True)
+                self.sim.emit('bughole_destroyed', hole=kind, position=self.pos(4))
+                self.assert_destruction(name, points)
+        self.reset()
+        self.blast(True)
+        self.sim.emit('bughole_destroyed', hole='base', bile_titan=True, position=self.pos())
+        self.assert_destruction('泰坦虫巢', 250)
+
+    def test_structure_nest_death_channels(self):
+        for key, name, points in [('095686275A113614', '尖啸虫巢', 150), ('4776A1CF3F19A13B', '追踪虫巢', 150),
+                                  ('3A2CEF12ED32A088', '泰坦虫巢', 250), ('bug_spawner_shrieker', '尖啸虫巢', 150)]:
+            with self.subTest(key=key):
+                self.reset()
+                self.sim.emit('kill_attributed', victim_id=12, victim_type=key, local_killer=True)
+                self.assert_destruction(name, points)
+
+    def test_structure_grounded_warp_ship_and_airborne_enemy(self):
+        sim = self.sim
+        for key in (WARP_SHIP, 'B3C9CDB79DC17937', 'enemy/v1/illuminate/mothership', 'illuminate_mothership', 'encounter_ship_landed',
+                    'grounded_warp_ship', 'landed_warp_ship', 'illuminate_warp_ship', 'encampment_warp_ship', 'WarpShip'):
+            with self.subTest(key=key):
+                self.reset()
+                sim.emit('entity_died', entity_id=1, semantic_id=key, local_killer=True)
+                self.assert_destruction('光能族飞船')
+        self.reset()
+        self.kill(2, 'warpship', type='74E2285C01DA4F71')
+        sim.step()
+        sim.step(.25)
+        self.assertIn('消灭增援穿梭舰', sim.words())
+        self.assertIn('+75分数', sim.words())
+        self.assertEqual(sim.sound_keys, [NORMAL_KEY])
+
+    def test_structure_shields_and_friendly_exclusions(self):
+        sim = self.sim
+        sim.emit('entity_killed', entity_id=1, type='1449EB0752E0476E', name='mothership', enemy=True, local_killer=True)
+        for target, extra in enumerate((dict(name='encounter_ship_landed_door_SHIELD'), dict(victim_name='ForceField'),
+                                        dict(semantic_id='shield/warpship'), dict(display_name='ShIeLd'),
+                                        dict(entity=self.table(name='door_shield')), dict(avatar=True),
+                                        dict(faction='helldivers')), 2):
+            sim.emit('entity_killed', type=WARP_SHIP, entity_id=target, local_killer=True, enemy=True, **extra)
+        self.assert_silent()
+
+    def test_structure_host_ownership_is_not_credit(self):
+        self.squad()
+        self.blast(False)
+        self.sim.emit('bughole_destroyed', owned=True, hole='base', position=self.pos())
+        self.assert_silent()
+
+    def test_structure_client_blast_and_inferred_source(self):
+        self.squad()
+        self.blast(True)
+        self.sim.emit('bughole_destroyed', owned=False, hole='warrior', position=self.pos(17))
+        self.assert_destruction('虫族巢穴')
+        self.assertEqual(self.sources(), ['推定·飞鹰500公斤'])
+
+    def test_structure_conflicting_blast_orders(self):
+        _, ally = self.squad()
+        for order in ('foreign_first', 'foreign_last', 'peer_conflict', 'earlier_blast'):
+            with self.subTest(order=order):
+                self.reset()
+                if order == 'earlier_blast':
+                    self.blast(False)
+                    self.sim.step(1.49)
+                self.blast(True)
+                if order == 'foreign_first':
+                    self.blast(False)
+                self.sim.emit('bughole_destroyed', owned=True, position=self.pos())
+                if order == 'foreign_last':
+                    self.blast(False)
+                if order == 'peer_conflict':
+                    self.blast(True, creditor_peer=ally.peer)
+                self.assert_silent()
+
+    def test_structure_foreign_death_blocks_all_channels(self):
+        _, ally = self.squad()
+        for key, fields in [(FABRICATOR, dict(local_killer=False)), (WARP_SHIP, dict(killer_peer=ally.peer))]:
+            with self.subTest(key=key):
+                self.reset()
+                self.blast(True)
+                self.sim.emit('entity_killed', type=key, entity_id=1, unit_id=2, position=self.pos(), **fields)
+                self.sim.step()
+                self.sim.emit('entity_died', type=key, entity_id=1, local_killer=True)
+                self.sim.emit('kill_attributed', victim_type=key, unit_id=2, local_killer=True)
+                self.sim.emit('bughole_destroyed', owned=True, entity_id=3, position=self.pos(3.5))
+                self.sim.emit('entity_died', type=key, entity_id=4, position=self.pos(2))
+                self.assert_silent()
+
+    def test_structure_pending_hole_cancelled_by_foreign_death(self):
+        self.squad()
+        for fields in (dict(entity_id=1), dict(unit_id=10), dict(position=self.pos(3.5)),
+                       dict(entity_id=1, type='095686275A113614')):
+            with self.subTest(fields=fields):
+                self.reset()
+                self.blast(True)
+                self.sim.emit('bughole_destroyed', entity_id=1, unit_id=10, position=self.pos())
+                self.sim.emit('entity_died', local_killer=False, **fields)
+                self.assert_silent()
+
+    def test_structure_no_causal_evidence_even_solo(self):
+        for owned in (True, False):
+            self.reset()
+            self.blast(None)
+            self.sim.emit('bughole_destroyed', owned=owned, entity_id=1, position=self.pos())
+            self.sim.emit('entity_died', owned=owned, type=FABRICATOR, entity_id=2, position=self.pos(6))
+            self.assert_silent()
+
+    def test_structure_direct_damage_via_id_or_unit(self):
+        self.squad()
+        for fields in (dict(entity_id=5), dict(unit_id=7)):
+            with self.subTest(fields=fields):
+                self.reset()
+                self.sim.emit('entity_damaged', entity_id=5, unit_id=7, type=FABRICATOR, local_attacker=True, health=0)
+                self.sim.step()
+                self.assertFalse(self.sim.calls or self.sim.tones)
+                self.sim.emit('entity_died', type=FABRICATOR, **fields)
+                self.assert_destruction('构筑者')
+                self.assertFalse(self.sources())
+
+    def test_structure_competing_damage_rejected_in_either_order(self):
+        self.squad()
+        for first in (True, False):
+            self.reset()
+            for local in (first, not first):
+                self.sim.emit('entity_damaged', unit_id=5, kind='structure', type=WARP_SHIP, local_attacker=local)
+                self.sim.step(.1)
+            self.blast(True)
+            self.sim.emit('entity_died', entity_id=2, unit_id=5, type=WARP_SHIP, position=self.pos())
+            self.assert_silent()
+
+    def test_structure_hole_direct_damage_and_foreign_veto(self):
+        _, ally = self.squad()
+        for contested in (True, False):
+            self.reset()
+            self.sim.emit('entity_damaged', entity_id=2, kind='structure', local_attacker=True)
+            self.sim.emit('bughole_destroyed', entity_id=2, hole='base', owned=False)
+            if contested:
+                self.sim.emit('entity_zone_damaged', entity_id=2, kind='structure', attacker_peer=ally.peer)
+                self.assert_silent()
+            else:
+                self.assert_destruction('虫族巢穴')
+
+    def test_structure_damage_links_ids_and_expires(self):
+        self.squad()
+        sim = self.sim
+        sim.emit('entity_damaged', type=FABRICATOR, entity_id=2, unit_id=3, local_attacker=True)
+        sim.emit('entity_damaged', entity_id=2, local_attacker=False)
+        sim.emit('entity_died', type=FABRICATOR, unit_id=3)
+        self.assert_silent()
+        sim.step(2.01)
+        sim.emit('entity_damaged', type=FABRICATOR, entity_id=2, local_attacker=True)
+        sim.emit('entity_died', type=FABRICATOR, unit_id=3)
+        self.assert_destruction('构筑者')
+        self.reset()
+        sim.emit('entity_damaged', type=FABRICATOR, entity_id=2, local_attacker=True)
+        sim.step(2.01)
+        sim.emit('entity_died', entity_id=2, type=FABRICATOR)
+        self.assert_silent()
+
+    def test_structure_foreign_and_own_record_expiry(self):
+        sim = self.sim
+        sim.emit('entity_died', entity_id=1, unit_id=2, type=FABRICATOR, local_killer=False, position=self.pos())
+        sim.step(3.1)
+        sim.emit('entity_died', entity_id=1, type=FABRICATOR, local_killer=True)
+        self.assert_silent()
+        sim.emit('entity_died', entity_id=3, type=FABRICATOR, local_killer=True, position=self.pos())
+        self.assert_destruction('构筑者')
+        sim.step(6.1)
+        sim.sound_keys.clear()
+        sim.emit('entity_died', entity_id=1, unit_id=2, type=FABRICATOR, local_killer=True, position=self.pos())
+        self.assert_destruction('构筑者')
+
+    def test_structure_reset_clears_pending_and_evidence(self):
+        sim = self.sim
+        sim.emit('entity_damaged', entity_id=1, kind='structure', local_attacker=True)
+        sim.emit('entity_died', entity_id=2, type=WARP_SHIP, local_killer=False, position=self.pos(50))
+        sim.emit('bughole_destroyed', entity_id=3, position=self.pos(100))
+        self.blast(True)
+        self.reset()
+        self.blast(True, 100)
+        sim.emit('bughole_destroyed', entity_id=1, position=self.pos())
+        self.assert_silent()
+        sim.emit('entity_died', entity_id=2, type=WARP_SHIP, local_killer=True, position=self.pos(50))
+        self.assert_destruction('光能族飞船')
+
+    def test_structure_blast_radius_does_not_expand_enemy_inference(self):
+        for local, distance in [(True, 10), (False, 1), (None, 1)]:
+            with self.subTest(local=local, distance=distance):
+                self.reset()
+                self.blast(local)
+                self.sim.emit('entity_died', entity_id=7, enemy=True, name='strider', position=self.pos(distance))
+                self.credit(1)
+                self.sim.step()
+                self.sim.step(.25)
+                self.assertIn('击杀确认', self.sim.words())
+                self.assertNotIn('消灭移动工厂', self.sim.words())
+                self.assertEqual(self.sim.sound_keys, [NORMAL_KEY])
+
+    def test_structure_late_blast_window(self):
+        self.squad()
+        for channel in ('bughole_destroyed', 'entity_died'):
+            for delay in (1/60, 2/60, .151):
+                with self.subTest(channel=channel, delay=delay):
+                    self.reset()
+                    self.sim.emit(channel, entity_id=4, type='095686275A113614', position=self.pos())
+                    self.sim.step(delay)
+                    self.assertFalse(self.sim.calls or self.sim.tones)
+                    self.blast(True)
+                    if delay > .15:
+                        self.assert_silent()
+                    else:
+                        self.assert_destruction('尖啸虫巢')
+
+    def test_structure_radius_and_blast_expiry(self):
+        for field, value, radius in [('name', 'grenade', 10), ('source_name', 'G60_antitank_seeker', 15),
+                                     ('owner_name', 'ORBITAL_GAS_STRIKE', 18), ('name', 'NUX223', 26)]:
+            for offset in (radius, radius + .01):
+                with self.subTest(field=field, offset=offset):
+                    self.reset()
+                    self.blast(True, **{'name': 'grenade', field: value})
+                    self.sim.step(1.19)
+                    self.sim.emit('entity_died', type=FABRICATOR, entity_id=5, position=self.pos(offset))
+                    if offset > radius:
+                        self.assert_silent()
+                    else:
+                        self.assert_destruction('构筑者')
+        self.reset()
+        self.blast(True)
+        self.sim.step(1.21)
+        self.sim.emit('bughole_destroyed', owned=True, position=self.pos())
+        self.assert_silent()
+
+    def test_structure_cross_channel_deduplication(self):
+        for hole_first in (True, False):
+            self.reset()
+            self.blast(True)
+            for hole in (hole_first, not hole_first):
+                if hole:
+                    self.sim.emit('bughole_destroyed', hole='shrieker', entity_id=2, position=self.pos())
+                else:
+                    self.sim.emit('entity_killed', type='095686275A113614', entity_id=2, unit_id=5, local_killer=True,
+                                  position=self.pos())
+                self.sim.step()
+            self.sim.emit('kill_attributed', victim_type='095686275A113614', unit_id=5, local_killer=True)
+            self.sim.emit('bughole_destroyed', hole='shrieker', entity_id=6, position=self.pos(3.5))
+            self.assert_destruction('尖啸虫巢')
+
+    def test_structure_multikill_preserves_enemy_credits(self):
+        sim = self.sim
+        self.blast(True)
+        sim.emit('entity_killed', entity_id=1, type=FABRICATOR, position=self.pos(), local_killer=True)
+        for target in (2, 3, 4):
+            sim.emit('entity_died', entity_id=target, enemy=True, name='warrior_base', position=self.pos(target))
+        self.credit(3, (BOMB, 3))
+        sim.step()
+        for tick in range(5):
+            sim.step(.12)
+        self.assertEqual(self.score(), 225)
+        self.assertIn('4 连杀', sim.words())
+        self.assertIn('摧毁构筑者', sim.words())
+        self.assertIn('+150分数', sim.words())
+        self.assertIn('消灭武斗虫 x3', sim.words())
+        self.assertIn('+75分数', sim.words())
+        self.assertEqual(sim.sound_keys, ['kill_heavy' if HAS_HEAVY else NORMAL_KEY] + [NORMAL_KEY] * 3)
+
+    def test_structure_sparse_replays_do_not_enter_enemy_ledger(self):
+        sim = self.sim
+        sim.emit('entity_killed', entity_id=1, unit_id=4, type=WARP_SHIP, local_killer=True)
+        sim.emit('kill_attributed', victim_id=1, local_killer=True, enemy=True)
+        sim.step()
+        sim.emit('entity_died', unit_id=4, local_killer=True, enemy=True, faction='illuminate')
+        sim.emit('entity_damaged', entity_id=1, local_attacker=True, enemy=True, health=0)
+        self.assert_destruction('光能族飞船')
+        self.credit(1)
+        sim.step()
+        sim.step(.25)
+        self.assertIn('击杀确认', sim.words())
+        self.assertEqual(self.score(), 175)
+
+    def test_structure_toggle_isolates_enemy_feedback(self):
+        sim = self.sim
+        sim.change('structures', False)
+        self.blast(True)
+        sim.emit('entity_killed', type=FABRICATOR, entity_id=2, enemy=True, local_killer=True)
+        sim.emit('bughole_destroyed', owned=True, position=self.pos())
+        sim.emit('kill_attributed', victim_name='warpship', victim_id=3, enemy=True, local_killer=True)
+        self.assert_silent()
+        self.kill(4)
+        self.credit(1)
+        sim.step()
+        sim.step(.25)
+        self.assertEqual(sim.sound_keys, [NORMAL_KEY])
+        self.assertIn('消灭武斗虫', sim.words())
+        self.assertIn('+25分数', sim.words())
+
     def test_squad_foreign_and_missing_stat_owners(self):
         sim = self.sim
         me, ally = self.squad()
@@ -971,7 +1331,7 @@ class FeedbackTests(unittest.TestCase):
         sim.step(.02)
         sim.step(.24)
         self.assertEqual(sim.sound_keys, [NORMAL_KEY])
-        self.assertIn('+25经验值', sim.words())
+        self.assertIn('+25分数', sim.words())
 
     def test_squad_owner_conflicts_and_teammate_damage(self):
         sim = self.sim
@@ -1179,7 +1539,7 @@ class FeedbackTests(unittest.TestCase):
             sim.step(.09)
             self.assertEqual(len(self.lines()), lines)
             sim.step(.09)
-            self.assertEqual(self.text(f'+{amount}经验值')[4], 15 if lines else 13)
+            self.assertEqual(self.text(f'+{amount}分数')[4], 15 if lines else 13)
             self.assertEqual(sim.tones, [('kill', 85)])
             sim.step(.4)
             self.assertFalse(self.lines())
@@ -1213,7 +1573,7 @@ class FeedbackTests(unittest.TestCase):
                 self.assertFalse(any('未识别' in word or '未知' in word or '狂暴武斗虫' in word for word in sim.words()))
                 if tick == 5:
                     self.assertEqual(sim.words().count(label), 2)
-                    self.assertIn(f'+{25 * count}经验值', sim.words())
+                    self.assertIn(f'+{25 * count}分数', sim.words())
             self.assertEqual(sim.tones, [('kill', 85)] * count)
             sim.step(.25)
             self.assertFalse(sim.calls)
@@ -1556,7 +1916,7 @@ class ShowcaseTests(unittest.TestCase):
             self.assertEqual(colors['绝地潜兵'], players[theme-1])
             self.assertEqual(colors['飞鹰空袭'], sources[theme-1])
         self.assertEqual(colors['TRIPLE KILL'], (255,84,141))
-        self.assertEqual(colors['+250经验值'], (255,104,156))
+        self.assertEqual(colors['+250分数'], (255,104,156))
         self.assertTrue({(12,24,34),(14,15,27),(16,17,26),(21,23,34)} <=
                         {call[-1][:3] for call in sim.calls if call[0]=='rect'})
 
@@ -1589,7 +1949,7 @@ class ShowcaseTests(unittest.TestCase):
         sim.step(.28)
         self.assertIn('武斗虫', sim.words())
         sim.step(.18)
-        self.assertIn('+25经验值', sim.words())
+        self.assertIn('+25分数', sim.words())
         sim.step(.15)
         self.assertTrue({'2 连杀','强袭虫','飞鹰空袭'} <= set(sim.words()))
         sim.step(.37)
@@ -1597,9 +1957,9 @@ class ShowcaseTests(unittest.TestCase):
         self.assertGreaterEqual(sum(cmd[0]=='line' for cmd in sim.canvases[-1].calls), 20)
         sim.step(.2)
         self.assertEqual([stamp[0] for stamp in sim.stamps()], ['solid','solidheavy','solidelite'])
-        self.assertIn('累计 +375经验值', sim.words())
+        self.assertIn('累计 +375分数', sim.words())
         sim.step(.93)
-        self.assertIn('3 KILL STREAK   /   +375 XP', sim.words())
+        self.assertIn('3 KILL STREAK   /   +375 PTS', sim.words())
         self.assertFalse(sim.stamps())
         sim.step(.9)
         self.assertFalse(sim.calls)
@@ -1637,7 +1997,7 @@ class ShowcaseTests(unittest.TestCase):
             sim.step(.01)
             self.assertEqual(len(sim.stamps()),1)
             positions = {cmd[1]:cmd[3] for cmd in sim.calls if cmd[0]=='text'}
-            self.assertEqual((positions['吐酸泰坦'],positions['+25经验值']), (550,850))
+            self.assertEqual((positions['吐酸泰坦'],positions['+25分数']), (550,850))
             sim.change('summary',False)
             sim.step(1)
             self.assertFalse(any('STREAK' in word for word in sim.words()))
@@ -1746,7 +2106,7 @@ class LayerTests(unittest.TestCase):
         for frame in range(12): sim.step(.1)
         effects = sim.canvases[2]
         retained = effects.calls
-        self.assertIn('+25经验值', sim.words())
+        self.assertIn('+25分数', sim.words())
         stable = effects.stats.copy()
         for frame in range(180): sim.step(1/60)
         self.assertEqual(effects.stats, stable)

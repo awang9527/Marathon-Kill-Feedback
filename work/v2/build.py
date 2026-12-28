@@ -27,7 +27,7 @@ MARATHON = {'Unified', *HEAVY}
 TIERS = ('', 'medium', 'air', 'heavy', 'elite', 'boss')
 
 
-VERSION = '0.8.0'
+VERSION = '0.8.1'
 COUNTER_OPTION = 'Hide Original Kill Counter'
 COUNTER_FILES = {
     'patch_0': 'f04b0eb86e9e8888b54ebad263087188ce0272bb100c73397abcd1b6f2db852d',

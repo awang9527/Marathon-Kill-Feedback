@@ -6,7 +6,7 @@ local images = owner .. '/img/'
 local bank = require('sounds')
 local config = {
     theme = 1, demoShowcase = false,
-    hits = true, down = true, feed = true, receipts = true,
+    hits = true, down = true, structures = true, feed = true, receipts = true,
     milestones = true, sources = true, hitKinds = true, rollXp = true, summary = true, eliteFx = true,
     hitVolume = 26, killVolume = 61, confirmVolume = 85, confirmDelay = 90,
     streakPitch = true, burstCadence = true,
@@ -30,25 +30,26 @@ end
 local options = {
     {'theme', '配色主题', '切换击杀反馈配色方案。不影响命中分色逻辑。',
         choices = {'马拉松洋红', '酸绿终端', '超级地球金', '冷青护眼'}},
-    {'demoShowcase', '一键试演反馈', '按一下在当前画面（含驱逐舰）完整演示命中、连杀、击杀栏、经验、精英边框与结算，随后自动复位。随时可用，不影响战局。'},
+    {'demoShowcase', '一键试演反馈', '按一下在当前画面（含驱逐舰）完整演示命中、连杀、击杀栏、分数、精英边框与结算，随后自动复位。随时可用，不影响战局。'},
     {'hits', '命中标记', '显示准心四角命中提示。'},
     {'hitKinds', '命中分色', '普通命中白色、明确弱点青绿、破甲或部位摧毁黄色。关闭恢复旧版配色。'},
     {'down', '击倒反馈', '敌人倒地时播放。强袭虫濒死只显示命中，等待本体死亡确认。'},
+    {'structures', '破坏巢穴与据点', '摧毁构筑者、虫族巢穴与光能族飞船时触发重甲音效与加分反馈。严格区分归属，避免误计队友破坏。'},
     {'feed', '左侧击杀栏', '击杀标随每次击杀音闪动，连杀越高闪光越弱，断连后恢复。'},
     {'sources', '战备击杀来源', '显示已识别的战备来源；附近爆炸推断标为推定。无法确认时保持原样。'},
-    {'receipts', '模拟经验提示', '显示分级击杀经验和连杀合计。仅用于反馈，不产生实际经验。'},
+    {'receipts', '模拟分数提示', '显示分级击杀分数和连杀合计。仅用于反馈，不产生实际分数或经验。'},
     {'milestones', '连杀里程碑', '3、5、10、15、25、50 连杀提示；同帧跨过多档只显示最高档。'},
-    {'rollXp', '经验数字滚动', '短暂滚动至真实的模拟得分。闪光减弱为 100% 时直接显示。'},
+    {'rollXp', '分数数字滚动', '短暂滚动至真实的模拟得分。闪光减弱为 100% 时直接显示。'},
     {'summary', '连杀结束结算', '连杀结束后显示 0.8 秒总结。新一轮击杀开始时立即收起。'},
     {'eliteFx', '精英击杀动画', '精英和首领增加扩展边框、刻度及得分强调。闪光减弱为 100% 时不播放。'},
     {'streakWindow', '连杀间隔（秒）', '每次击杀重新计时，第二次起显示合计。击倒不计入连杀。', 1, 5, 0.5},
     {'flashReduction', '闪光减弱（%）', '0% 保持原效果，数值越大闪光越弱。100% 关闭爆闪、侧栏闪光和精英闪光，保留击杀图标。', 0, 100, 1},
-    {'iconPosition', '击杀图标位置', '默认在经验值下方。命中和击倒仍在准心。调整时静音预览 2 秒。',
-        choices = {'准心居中', '经验值下方', '自由定位'}},
-    {'stackIcons', '横向堆叠击杀图标', '仅在经验值下方生效。每次击杀向右追加一个图标，居中显示最近 10 个，断连后清空。关闭后只显示当前击杀。'},
+    {'iconPosition', '击杀图标位置', '默认在分数下方。命中和击倒仍在准心。调整时静音预览 2 秒。',
+        choices = {'准心居中', '分数下方', '自由定位'}},
+    {'stackIcons', '横向堆叠击杀图标', '仅在分数下方生效。每次击杀向右追加一个图标，居中显示最近 10 个，断连后清空。关闭后只显示当前击杀。'},
     {'iconX', '自由定位 X（%）', '仅自由定位时生效。从左往右，50 居中。靠近屏幕边缘时自动留出动画空间。', 0, 100, .5},
     {'iconY', '自由定位 Y（%）', '仅自由定位时生效。从上往下，50 居中。靠近屏幕边缘时自动留出动画空间。', 0, 100, .5},
-    {'resetIconPosition', '复位击杀图标位置', '打开一次即可恢复至经验值下方，自由定位 X、Y 均恢复 50%。不改变其他设置，复位后自动关闭。'},
+    {'resetIconPosition', '复位击杀图标位置', '打开一次即可恢复至分数下方，自由定位 X、Y 均恢复 50%。不改变其他设置，复位后自动关闭。'},
     {'markScale', '标记大小', '1.0 对应 1080p 录像的比例。', 0.4, 1.8, 0.1},
     {'cornerScale', '准心四角大小', '单独调整四角命中线和击杀光效，不改变骷髅大小。1.0 恢复原尺寸。', 0.5, 1.2, 0.05},
     {'hitVolume', '命中音量', '0 为静音。', 0, 100, 1},
@@ -58,7 +59,7 @@ local options = {
     {'burstCadence', '大波次加速与合并', '待播击杀队列越长节奏越快（115ms→60ms），超过 15 声时自动合并为收尾重音并保留最高等级敌人音效，避免超大波次拖尾过长。'},
     {'confirmDelay', '击杀音画延迟（毫秒）', '击杀图标随击杀音逐次跳动。默认 90，侧栏和计分不延迟。', 0, 250, 10},
     {'feedHeight', '击杀栏纵坐标', '以 1080 高度为基准，从屏幕顶部算起。', 140, 980, 2},
-    {'receiptHeight', '经验提示纵坐标', '以 1080 高度为基准，从屏幕顶部算起。', 660, 960, 2}
+    {'receiptHeight', '分数提示纵坐标', '以 1080 高度为基准，从屏幕顶部算起。', 660, 960, 2}
 }
 if bank.sounds.kill_rail and bank.sounds.kill_heavy_l then
     local previewHint = '按一下试听当前选中的音效，随后自动复位。使用击杀音量，音量为 0 时静音。'
@@ -118,6 +119,8 @@ registerTier('heavy', 100, [[
     巨型者 强袭虫 御门者 战争纵步者 湮灭坦克 碎裂坦克 穿刺虫 腐蚀强袭虫 证真者 钻地强袭虫 铁幕坦克
 ]])
 registerTier('elite', 250, '吐酸泰坦 孢子泰坦 移动工厂 噪轰引擎 猎杀器 利维坦 蟑龙')
+registerTier('heavy', 150, '构筑者 虫族巢穴 尖啸虫巢 追踪虫巢 光能族飞船')
+registerTier('elite', 250, '大型构筑者 泰坦虫巢')
 registerTier('boss', 1000, '霸王虫')
 local enemyTypes = {
     ['0002BA767DF856F3'] = '劫掠者',
@@ -661,7 +664,9 @@ local function reset(finished, mission)
     iconPreviewUntil = 0
     iconRow = {}
     ended, records, downed, killed = finished, {}, {}, {}
-    ledger = {mission = mission, direct = {}, unknown = {}, names = {}, targets = {}, blasts = {}}
+    ledger = {mission = mission, direct = {}, unknown = {}, names = {}, targets = {}, blasts = {},
+        structureHits = {}, destroyedStructures = {}, foreignStructures = {}, ownStructures = {}, pendingHoles = {}}
+    nextSweep = clock
     streak, settlement = nil, nil
     pending, hit, flash, lastHit, lastSound = {}, nil, nil, -10, -10
     lastBeat = lastSound
@@ -719,12 +724,76 @@ local function moreSpecific(currentName, candidate)
         or (currentName == '武斗虫' and candidate == '狂暴武斗虫'))
 end
 
+local structureName
+do
+    local hashes = {
+        F0B98FB953B13960 = '构筑者', ['4FB8EB356AC8553E'] = '构筑者', ['22CC0ED4CEB9CB68'] = '构筑者',
+        ['5158E582FBEB26BD'] = '构筑者', A1A7B76B29088843 = '构筑者', ['4232EE48E2CFD24E'] = '大型构筑者',
+        ['095686275A113614'] = '尖啸虫巢', AFC719AF96F10DC3 = '尖啸虫巢',
+        ['3A2CEF12ED32A088'] = '泰坦虫巢', ['4776A1CF3F19A13B'] = '追踪虫巢',
+        ['97DD3178E9F0AB70'] = '虫族巢穴', ['9D8632A79C2D9789'] = '虫族巢穴',
+        BC2AF8548C6D5E06 = '虫族巢穴', D666AA61D804D311 = '虫族巢穴',
+        ['9B58C95349D051F9'] = '虫族巢穴', ['36CC8EAD2BB18D78'] = '虫族巢穴',
+        ['8901F188DB366B4B'] = '虫族巢穴', ['8C31B749759CBD61'] = '虫族巢穴',
+        F78BF0FF5C62140D = '虫族巢穴', B6A181ADCF547AEB = '虫族巢穴',
+        ['0DF874E208040D2F'] = '虫族巢穴', ['7E4C6B45BCC45C3F'] = '虫族巢穴',
+        DC901B71A3A73B9A = '虫族巢穴',
+        BAF9DBD86B22270A = '光能族飞船', B3C9CDB79DC17937 = '光能族飞船'
+    }
+    local aliases = {
+        fabricator='构筑者', automatonfabricator='构筑者', botfabricator='构筑者',
+        colonyspawnerbase='大型构筑者', bulkfabricator='大型构筑者', heavyfabricator='大型构筑者',
+        mothership='光能族飞船', illuminatemothership='光能族飞船', encountershiplanded='光能族飞船',
+        groundedwarpship='光能族飞船', landedwarpship='光能族飞船', illuminatewarpship='光能族飞船',
+        encampmentwarpship='光能族飞船', warpship='光能族飞船', bughole='虫族巢穴', bugnest='虫族巢穴'
+    }
+    local nests = {shrieker='尖啸虫巢', biletitan='泰坦虫巢', stalker='追踪虫巢'}
+    local fields = {'type', 'victim_type', 'semantic_id', 'name', 'display_name', 'victim_name'}
+
+    local function bugholeName(event, mapped)
+        if event.bile_titan == true then return '泰坦虫巢' end
+        local hole = type(event.hole) == 'string' and event.hole:lower():gsub('[^a-z0-9]', '')
+        return nests[hole] or mapped or '虫族巢穴'
+    end
+
+    function structureName(event, entity, isHole)
+        if event.avatar or entity.avatar or event.faction == 'helldivers' or entity.faction == 'helldivers' then return false end
+        local mapped, name
+        for pass = 1, 2 do
+            local data = pass == 1 and event or entity
+            for _, field in ipairs(fields) do
+                local value = data[field]
+                if type(value) == 'string' then
+                    local lower = value:lower()
+                    local leaf = lower:match('([^/]+)$') or lower
+                    local hash = leaf:upper():gsub('^0X', '')
+                    if hash == '1449EB0752E0476E' or lower:find('shield', 1, true) or lower:find('force[%W_]*field') then
+                        return false
+                    end
+                    if enemyTypes[hash] then return nil end
+                    mapped = mapped or hashes[hash]
+                    local key = leaf:gsub('[^a-z0-9]', '')
+                    if key == 'illuminatedropship' then return nil end
+                    if key:match('^spawnerfactoryconscript') then name = '构筑者'
+                    elseif key:match('^bugspawner') then name = nests[key:sub(11)] or '虫族巢穴'
+                    else name = name or aliases[key] end
+                end
+            end
+        end
+        if isHole or event.hole or event.bile_titan == true then
+            return bugholeName(event, mapped or name)
+        end
+        return mapped or name, (event.kind or entity.kind) == 'structure'
+    end
+end
+
 local function enemyName(event, entity, previous)
     local kind = event.kind or entity.kind
     local faction = event.faction or entity.faction
-    if event.avatar or entity.avatar or kind == 'structure' or faction == 'helldivers' then return end
+    if event.avatar or entity.avatar or faction == 'helldivers' then return end
     local mapped = typeName(event.type) or typeName(event.victim_type) or typeName(entity.type)
-        or alias(event.semantic_id) or alias(entity.semantic_id)
+    if kind == 'structure' and mapped ~= '增援穿梭舰' then return end
+    mapped = mapped or alias(event.semantic_id) or alias(entity.semantic_id)
     if mapped then return mapped end
     local name = alias(event.name) or alias(entity.name)
     local display = alias(event.display_name) or alias(event.victim_name) or alias(entity.display_name)
@@ -817,12 +886,15 @@ local function onSpawn(event)
     if not current(event) then return end
     local target, entity = targetOf(event)
     if not target then return end
+    local structure, generic = structureName(event, entity)
+    if structure ~= nil or generic then return end
     killed[target], downed[target], ledger.targets[target] = nil, nil, nil
     local name = enemyName(event, entity)
     ledger.names[target] = knownNames[name] and name or nil
 end
 
-local function ownership(flag, player, peer, entity)
+local function ownership(flag, player, peer, entity, strict)
+    if strict and flag == false then return false end
     local direct, nested = peerId(peer), peerId(player and player.peer)
     if player and player.is_local == false then return false end
     if direct and nested and direct ~= nested then return false end
@@ -896,12 +968,164 @@ local function excludeDeath(target, old)
     killed[target] = {foreign = true, expires = clock + 4}
 end
 
+local function within(pos, origin, radius)
+    return pos and origin and pos.x and pos.y and pos.z and origin.x and origin.y and origin.z
+        and (pos.x-origin.x)^2 + (pos.y-origin.y)^2 + (pos.z-origin.z)^2 <= radius^2
+end
+
+local function unitKey(event, entity)
+    local unit = event.unit_id or entity.unit_id or entity.unit
+    if unit and unit ~= 0 then return 'unit:' .. unit end
+end
+
+local function structureHit(target, unit, mine)
+    if (not target and not unit) or mine == nil then return end
+    local hits = ledger.structureHits
+    local info = hits[target] or hits[unit] or {}
+    local other = hits[unit]
+    if other and other ~= info then
+        if other.localAt then info.localAt = math.max(info.localAt or 0, other.localAt) end
+        if other.foreignAt then info.foreignAt = math.max(info.foreignAt or 0, other.foreignAt) end
+    end
+    info[mine and 'localAt' or 'foreignAt'] = clock
+    info.expires = clock + 4
+    if target then hits[target] = info end
+    if unit then hits[unit] = info end
+end
+
+local function markStructure(hole, foreign, record)
+    record = record or {foreign = foreign, done = not foreign, expires = clock + 6}
+    if hole.target then ledger.destroyedStructures[hole.target] = record end
+    if hole.unit then ledger.destroyedStructures[hole.unit] = record end
+    if hole.pos and not record.pos then
+        record.pos = hole.pos
+        local list = foreign and ledger.foreignStructures or ledger.ownStructures
+        list[#list+1] = {pos = hole.pos, at = clock, expires = clock + (foreign and 3 or 4), record = record}
+    end
+end
+
+local function spatialMatch(list, pos)
+    if not pos then return end
+    for _, entry in ipairs(list) do
+        if entry.expires > clock and within(pos, entry.pos, 3.5) then return entry.record end
+    end
+end
+
+local function alreadyDestroyed(hole)
+    local target, unit = ledger.destroyedStructures[hole.target], ledger.destroyedStructures[hole.unit]
+    local record = (target and target.expires > clock and target) or (unit and unit.expires > clock and unit)
+        or spatialMatch(ledger.foreignStructures, hole.pos) or spatialMatch(ledger.ownStructures, hole.pos)
+    if record then
+        markStructure(hole, record.foreign, record)
+        return true
+    end
+    return false
+end
+
+local function sameStructure(left, right)
+    return (left.target and left.target == right.target) or (left.unit and left.unit == right.unit)
+        or within(left.pos, right.pos, 3.5)
+end
+
+local function linkedStructure(event, entity, target, unit)
+    local function known(key)
+        local record = ledger.destroyedStructures[key] or ledger.structureHits[key]
+        return record and record.expires > clock
+    end
+    local linked = known(target) or known(unit)
+    for _, hole in ipairs(ledger.pendingHoles) do
+        if (target and target == hole.target) or (unit and unit == hole.unit) then
+            linked = true
+            break
+        end
+    end
+    if not linked then return false end
+    local name = enemyName(event, entity)
+    return not name or name == unnamed or name == factions[event.faction or entity.faction]
+end
+
+local function onStructure(event, entity, target, name, mine)
+    local hole = {name = name, target = target, unit = unitKey(event, entity), at = clock,
+        pos = event.position or entity.position, mine = mine}
+    local waiting = ledger.pendingHoles
+    if mine == false then
+        markStructure(hole, true)
+        for index = #waiting, 1, -1 do
+            if sameStructure(waiting[index], hole) then
+                markStructure(waiting[index], true)
+                table.remove(waiting, index)
+            end
+        end
+        return
+    end
+    if not config.structures or alreadyDestroyed(hole) or not name then return end
+    hole.source = deathSource(event)
+    for _, other in ipairs(waiting) do
+        if sameStructure(other, hole) then
+            if not other.target or other.target == other.unit then other.target = target or other.target end
+            other.unit = other.unit or hole.unit
+            other.pos = other.pos or hole.pos
+            if mine or other.name == '虫族巢穴' then other.name = name end
+            other.mine = other.mine or mine
+            other.source = other.source or hole.source
+            return
+        end
+    end
+    waiting[#waiting+1] = hole
+end
+
+local function evaluateHole(hole)
+    if alreadyDestroyed(hole) then return 'reject' end
+    local function recent(key, field)
+        local info = ledger.structureHits[key]
+        return info and info[field] and math.abs(hole.at - info[field]) <= 2
+    end
+    if not hole.mine and (recent(hole.target, 'foreignAt') or recent(hole.unit, 'foreignAt')) then return 'reject' end
+    local direct = recent(hole.target, 'localAt') or recent(hole.unit, 'localAt')
+    local localBlast
+    for index = #ledger.blasts, 1, -1 do
+        local blast = ledger.blasts[index]
+        local delta = hole.at - blast.at
+        if math.abs(delta) <= 1.5 and within(hole.pos, blast.pos, blast.radius) then
+            if not hole.mine and blast.mine == false then return 'reject' end
+            if blast.mine == true and delta >= -.15-1e-9 and delta <= 1.2+1e-9 then
+                localBlast = localBlast or blast
+            end
+        end
+    end
+    if hole.mine or direct or localBlast then
+        local inferred = localBlast and localBlast.source and (hole.mine or not direct) and '推定·' .. localBlast.source
+        return 'accept', hole.source or inferred or nil
+    end
+    return 'wait'
+end
+
+local function onHole(event)
+    if not current(event) then return end
+    local target, entity = targetOf(event)
+    local name = structureName(event, entity, true)
+    if not name then return end
+    local mine = ownership(event.local_killer, event.killer, event.killer_peer, event.killer_entity, true)
+    if mine ~= false then mine = nil end
+    onStructure(event, entity, target, name, mine)
+end
+
 local function onDeath(event)
     if not current(event) then return end
     local target, entity = targetOf(event)
+    local structure, generic = structureName(event, entity)
+    if structure == false then return end
+    if structure or generic or linkedStructure(event, entity, target, unitKey(event, entity)) then
+        local mine = ownership(event.local_killer, event.killer, event.killer_peer, event.killer_entity, true)
+        return onStructure(event, entity, target, structure, mine)
+    end
+    local mine = ownership(event.local_killer, event.killer, event.killer_peer, event.killer_entity)
+    if (mine == false or event.local_killer == false) and not (event.enemy or entity.enemy)
+        and not enemyName(event, entity) then
+        onStructure(event, entity, target, nil, false)
+    end
     if not target and (event.event == 'kill_attributed' or event.event == 'entity_died') then return end
     local old = killed[target]
-    local mine = ownership(event.local_killer, event.killer, event.killer_peer, event.killer_entity)
     if mine == false then return excludeDeath(target, old) end
     if old and old.foreign and old.expires > clock then return end
     if not mine and not ledger.solo then return end
@@ -956,15 +1180,26 @@ local function onCredit(event)
     pending.credits = (pending.credits or 0) + count
 end
 
+local heavyBlasts = {'500kg', 'railcannon', '380', '120', 'airstrike', 'orbital', 'barrage', 'napalm', 'precision', 'gasstrike', 'walking'}
+local function blastRadius(event)
+    local key = (tostring(event.name) .. ' ' .. tostring(event.source_name) .. ' ' .. tostring(event.owner_name)):lower():gsub('[^a-z0-9]', '')
+    if key:find('hellbomb', 1, true) or key:find('nux223', 1, true) then return 26 end
+    for _, token in ipairs(heavyBlasts) do
+        if key:find(token, 1, true) then return 18 end
+    end
+    return key:find('seeker', 1, true) and 15 or 10
+end
+
 local function onBlast(event)
-    if not current(event) or not ledger.solo or not event.position then return end
-    if not ownership(event.local_player, event.player, event.creditor_peer) then return end
+    if not current(event) or not event.position then return end
+    local mine = ownership(event.local_player, event.player, event.creditor_peer, nil, true)
     local blasts = ledger.blasts
-    if #blasts == 48 then table.remove(blasts, 1) end
+    if #blasts == 96 then table.remove(blasts, 1) end
     local seeker = type(event.name) == 'string' and event.name:lower():find('g60_antitank_seeker', 1, true)
     local source = sourceName(event.name) or sourceName(event.source_name) or sourceName(event.owner_name)
-    blasts[#blasts + 1] = {at = clock, pos = event.position, radius = seeker and 15 or 9, source = source}
-    pending.recheck = true
+    blasts[#blasts + 1] = {at = clock, pos = event.position, mine = mine, radius = blastRadius(event),
+        enemyRadius = seeker and 15 or 9, source = source}
+    if ledger.solo and mine then pending.recheck = true end
 end
 
 local function markHit(event)
@@ -996,6 +1231,14 @@ end
 local function onDamage(event)
     if not current(event) then return end
     local target, entity = targetOf(event)
+    local structure, generic = structureName(event, entity)
+    if structure == false then return end
+    local unit = unitKey(event, entity)
+    if structure or generic or linkedStructure(event, entity, target, unit) then
+        local mine = ownership(event.local_attacker, event.attacker, event.attacker_peer, event.attacker_entity, true)
+        structureHit(target, unit, mine)
+        return
+    end
     local prior = ledger.targets[target]
     local mine = ownership(event.local_attacker, event.attacker, event.attacker_peer, event.attacker_entity)
     if not mine then
@@ -1063,6 +1306,7 @@ local function connect()
     listen('entity_killed', onDeath)
     listen('entity_died', onDeath)
     listen('kill_attributed', onDeath)
+    listen('bughole_destroyed', onHole)
     listen('player_kill_credited', onCredit)
     listen('explosion', onBlast)
     listen('entity_damaged', onDamage)
@@ -1076,13 +1320,9 @@ local function nearbyBlast(info)
     local matched, source = false, nil
     for index = #ledger.blasts, 1, -1 do
         local blast = ledger.blasts[index]
-        local origin = blast.pos
-        if math.abs(info.death - blast.at) <= .42 and origin.x and origin.y and origin.z then
-            local distance = (pos.x-origin.x)^2 + (pos.y-origin.y)^2 + (pos.z-origin.z)^2
-            if distance <= blast.radius^2 then
-                if matched and source ~= blast.source then return true end
-                matched, source = true, blast.source
-            end
+        if blast.mine == true and math.abs(info.death - blast.at) <= .42 and within(pos, blast.pos, blast.enemyRadius) then
+            if matched and source ~= blast.source then return true end
+            matched, source = true, blast.source
         end
     end
     return matched, source
@@ -1200,11 +1440,31 @@ local function assignSource(entries, source)
     end
 end
 
+local function reconcileStructures()
+    local waiting = ledger.pendingHoles
+    local index = 1
+    while index <= #waiting do
+        local hole = waiting[index]
+        local result, source = evaluateHole(hole)
+        if config.structures and result == 'accept' then
+            markStructure(hole, false)
+            local item = queueKill(hole.name, 1, {source = source})
+            item.structure = true
+        end
+        if result == 'wait' and config.structures and clock - hole.at <= .15+1e-9 then
+            index = index + 1
+        else
+            table.remove(waiting, index)
+        end
+    end
+end
+
 local function reconcile()
     local direct, unknown = ledger.direct, ledger.unknown
     expireBatches(direct, 1.5)
     expireBatches(unknown, evidenceWindow)
-    expireBatches(ledger.blasts, 1.1)
+    expireBatches(ledger.blasts, 2)
+    if ledger.pendingHoles[1] then reconcileStructures() end
     local credits, unmatched = pending.credits or 0, 0
     if pending.direct then
         if not direct[1] and not unknown[1] and credits == #pending.direct then
@@ -1431,6 +1691,14 @@ local function advance()
         for target, info in pairs(ledger.targets) do
             if clock - info.at > (info.hit and 3 or 6) then ledger.targets[target] = nil end
         end
+        for target, info in pairs(ledger.structureHits) do
+            if clock >= info.expires then ledger.structureHits[target] = nil end
+        end
+        for target, info in pairs(ledger.destroyedStructures) do
+            if clock >= info.expires then ledger.destroyedStructures[target] = nil end
+        end
+        expireBatches(ledger.foreignStructures, 3)
+        expireBatches(ledger.ownStructures, 4)
         nextSweep = clock + 1
     end
     while records[1] and clock - records[1].born >= 5.2 do table.remove(records, 1) end
@@ -1687,7 +1955,7 @@ local function drawAward(screen)
     local settled = settlement and config.summary
     local title, born, duration
     if settled then
-        title = settlement.count .. ' KILL STREAK   /   +' .. settlement.points .. ' XP'
+        title = settlement.count .. ' KILL STREAK   /   +' .. settlement.points .. ' PTS'
         born, duration = settlement.born, .8
         top = config.receiptHeight - 36
     elseif streak and config.milestones and streak.badge then
@@ -1725,11 +1993,11 @@ local function drawStreak(screen)
     local remaining = window - age
     local fade = math.min(1, remaining / .25)
     local title = streak.count .. ' 连杀'
-    local total = '累计 +' .. scoreAt(streak) .. '经验值'
+    local total = '累计 +' .. scoreAt(streak) .. '分数'
     local pop = config.rollXp and streak.changed and flashScale()*math.max(0,1-(clock-streak.changed)/.22) or 0
     local size = 15 + math.floor(3*pop+.5)
     local badge = math.max(68, measure(title,15) + 18)
-    local body = math.max(122, measure('累计 +' .. streak.points .. '经验值',18) + 22)
+    local body = math.max(122, measure('累计 +' .. streak.points .. '分数',18) + 22)
     local width = badge + body
     local left, top = (screen.w - width) / 2, config.receiptHeight - 31
     surface:rect(left,top-11,badge,22,tint(palette.primary,fade*.95))
@@ -1854,15 +2122,15 @@ local function drawLog(screen, feed)
             local top = config.receiptHeight + (index-1)*receiptSpacing
             local points = item.count * (down and 10 or item.tier.points)
             local shown = down and points or rollingScore(item.from or 1, points, age-.08, .09)
-            local amount = '+' .. shown .. '经验值'
-            local action = anonymous and tag or (down and '击倒' or '消灭') .. tag
+            local amount = '+' .. shown .. '分数'
+            local action = anonymous and tag or (item.structure and '摧毁' or down and '击倒' or '消灭') .. tag
             local fade = opacity * math.min(1,(age-.08)/.27)
             local panel = tint(palette.receipt, .55*fade)
             local lettering = tint({220,225,233},.85*fade)
             local span = math.max(86, measure(action,15)+14)
             local emphasize = not down and special(item.tier)
             local amountSize = emphasize and 15 or 13
-            local right = math.max(74,measure('+' .. points .. '经验值',amountSize)+12)
+            local right = math.max(74,measure('+' .. points .. '分数',amountSize)+12)
             surface:rect(center-18-span,top-9,span,19,panel)
             surface:rect(center+12,top-9,right,19,panel)
             surface:rect(center,top-9,1,19,tint(white,.43*fade))

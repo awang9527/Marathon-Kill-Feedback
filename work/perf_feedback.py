@@ -95,7 +95,7 @@ def replay(script, case, rate):
 
 
 if __name__ == '__main__':
-    sources = {'0.6.1': previous_script('0.6.1')}
+    sources = {'0.6.1': previous_script('0.6.1').replace('经验值', '分数').replace(' XP', ' PTS')}
     sources[sim02.release] = sim02.script
     print(sim02.variant, 'version fps case measure finish primitives rebuilds kills')
     for rate in (60, 120):
